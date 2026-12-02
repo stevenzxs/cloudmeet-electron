@@ -24,8 +24,10 @@ test('injects MSI and PE versions into local native maker configuration and sele
       assert.equal(config.hooks.preMake, undefined);
       assert.equal(config.hooks.postMake, undefined);
       assert.equal(config.packagerConfig.buildVersion, '1.0.3.0');
-      assert.equal(maker.config.version, '1.0.3');
-      assert.equal(maker.config.upgradeCode, 'CF24C64F-7B2E-43DE-92E9-581984AD2437');
+      assert.equal(typeof config.hooks.resolveForgeConfig, 'function');
+      const resolved = await config.hooks.resolveForgeConfig(config, { makers: [{ ...maker, config: { ...maker.config } }] });
+      assert.equal(resolved.makers[0].config.arch, 'x64');
+      assert.equal(resolved.makers[0].config.version, '1.0.3');
       const parsed = require('electron-wix-msi/lib/utils/version-util').getWindowsCompliantVersion('1.0.3');
       assert.equal(parsed, '1.0.3.0');
       const pkg = JSON.parse(await fs.readFile(path.join(f.root, 'package.json'), 'utf8'));

@@ -44,6 +44,7 @@ module.exports = {
       name: '@electron-forge/maker-wix',
       platforms: ['win32'],
       config: {
+        arch: 'x64',
         name: '云会议',
         // Localize display names without changing registry/install identifiers.
         shortName: 'CloudMeet',

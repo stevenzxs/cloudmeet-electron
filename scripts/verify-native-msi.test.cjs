@@ -8,6 +8,9 @@ test('Windows extraction resolves the MSI path and passes installer arguments wi
   assert.match(source, /Resolve-Path -LiteralPath \$path/);
   assert.match(source, /@\('\/a', \('\"' \+ \$path \+ '\"'\), \('TARGETDIR=\"' \+ \$extract \+ '\"'\)/);
   assert.match(source, /\.log/);
+  assert.match(source, /\$versionView=\$d\.OpenView\("SELECT Value FROM Property WHERE Property='ProductVersion'"\)/);
+  assert.match(source, /\$versionRow=\$versionView\.Fetch\(\)/);
+  assert.match(source, /\$version=\$versionRow\.StringData\(1\)/);
   assert.doesNotMatch(source, /Start-Process msiexec\.exe -ArgumentList/);
 });
 
@@ -62,6 +65,13 @@ test('rejects wrong MSI version, architecture, or shortcut target', async () => 
   await assert.rejects(verifyNativeMsi('candidate.msi', '1.0.3', {
     inspect: async () => inspector({ shortcuts: inspector().shortcuts.map(item => ({ ...item, target: 'wrong.exe' })) }),
   }), /shortcut/i);
+});
+
+test('accepts WiX four-part ProductVersion for a three-part release version', async () => {
+  const result = await verifyNativeMsi('candidate.msi', '1.0.3', {
+    inspect: async () => inspector({ version: '1.0.3.0' }),
+  });
+  assert.equal(result.version, '1.0.3.0');
 });
 
 test('rejects MSI when application executable does not carry icon resources', async () => {

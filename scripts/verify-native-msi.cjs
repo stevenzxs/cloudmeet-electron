@@ -10,7 +10,7 @@ $path=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${encoded}'))
 $i=New-Object -ComObject WindowsInstaller.Installer
 $d=$i.OpenDatabase($path,0)
 function Rows($sql,$columns){$v=$d.OpenView($sql);$v.Execute();$r=@();while($x=$v.Fetch()){$o=[ordered]@{};for($n=0;$n -lt $columns.Length;$n++){$o[$columns[$n]]=$x.StringData($n+1)};$r+=,[pscustomobject]$o};return ,$r}
-$version=Rows "SELECT Value FROM Property WHERE Property='ProductVersion'" @('value')
+$versionView=$d.OpenView("SELECT Value FROM Property WHERE Property='ProductVersion'");$versionView.Execute();$versionRow=$versionView.Fetch();if(-not $versionRow){throw 'MSI ProductVersion property is missing'};$version=$versionRow.StringData(1)
 $summary=$d.SummaryInformation(0);$template=[string]$summary.Property(7);$arch=if($template -match '^x64;'){ 'x64' } elseif($template -match '^Intel;'){ 'x86' } else { throw "Unknown MSI platform template: $template" }
 $files=Rows 'SELECT FileName FROM File' @('name') | ForEach-Object { ($_.name -split '\\|')[-1] }
 $shortcuts=Rows 'SELECT Shortcut,Directory_,Target,Component_ FROM Shortcut' @('name','directory','target','component')
@@ -34,7 +34,7 @@ try {
   $payload=@(); if($extract){$payload=Get-ChildItem -LiteralPath $extract -File -Recurse | ForEach-Object { $_.FullName.Substring($extract.Length).TrimStart('\\','/') -replace '\\\\','/' }}
 } finally { Remove-Item -LiteralPath $extract -Recurse -Force -ErrorAction SilentlyContinue }
 Remove-Item -LiteralPath $msiLog -Force -ErrorAction SilentlyContinue
-@{version=$version[0].value;architecture=$arch;files=@($files);shortcuts=@($shortcuts);components=@($components);directories=@($directories);services=@($services);customActions=@($actions);icons=@($iconRows);iconResource=$icon;payload=@($payload)} | ConvertTo-Json -Depth 6 -Compress`;
+@{version=$version;architecture=$arch;files=@($files);shortcuts=@($shortcuts);components=@($components);directories=@($directories);services=@($services);customActions=@($actions);icons=@($iconRows);iconResource=$icon;payload=@($payload)} | ConvertTo-Json -Depth 6 -Compress`;
   const { stdout } = await exec('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand',
     Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, maxBuffer: 4 * 1024 * 1024 });
   return JSON.parse(stdout.trim());
@@ -44,7 +44,8 @@ async function verifyNativeMsi(msiPath, expectedVersion, tools = {}) {
   if (!msiPath || !expectedVersion) throw new TypeError('MSI path and expected version are required');
   const inspect = tools.inspect || inspectWindowsMsi;
   const info = await inspect(msiPath);
-  if (info.version !== expectedVersion) throw new Error(`MSI version mismatch: expected ${expectedVersion}, got ${info.version}`);
+  const actualVersion = String(info.version || '').replace(/\.0$/, '');
+  if (actualVersion !== expectedVersion) throw new Error(`MSI version mismatch: expected ${expectedVersion}, got ${info.version}`);
   if (info.architecture !== 'x64') throw new Error(`MSI architecture must be x64, got ${info.architecture}`);
 
   const files = new Set((info.files || []).map(file => String(file).replaceAll('\\', '/').toLowerCase()));
