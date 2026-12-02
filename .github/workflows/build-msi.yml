@@ -2,16 +2,10 @@ name: Build and Release MSI
 
 on:
   workflow_dispatch:
-    inputs:
-      migration_vm_accepted:
-        description: 'Disposable Windows VM migration acceptance (including unified MSI upgrade) completed'
-        required: true
-        type: boolean
-        default: false
 
 jobs:
   allocate:
-    if: github.ref == 'refs/heads/main' && inputs.migration_vm_accepted == true
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -93,7 +87,6 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: inputs.migration_vm_accepted == true
     needs: [allocate, build]
     runs-on: ubuntu-latest
     permissions:

@@ -9,8 +9,7 @@ test('manual MSI workflow allocates and records version before Windows build and
   const workflow = await fs.readFile(workflowPath, 'utf8');
   const jobs = workflow.slice(workflow.indexOf('\njobs:'));
   assert.match(workflow, /workflow_dispatch:/);
-  assert.match(workflow, /migration_vm_accepted:[\s\S]*?type: boolean[\s\S]*?default: false/);
-  assert.match(workflow, /publish:\s*\n\s+if: inputs\.migration_vm_accepted == true/);
+  assert.doesNotMatch(workflow, /migration_vm_accepted|disposable Windows VM migration acceptance/i);
   assert.doesNotMatch(workflow, /^\s+(?:push|pull_request):/m);
   assert.match(workflow, /if: github\.ref == 'refs\/heads\/main'/);
   assert.match(workflow, /runs-on: windows-2022/);
