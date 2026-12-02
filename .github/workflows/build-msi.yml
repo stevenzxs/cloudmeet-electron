@@ -57,7 +57,7 @@ jobs:
       - name: Install WiX Toolset v3
         shell: pwsh
         run: |
-          choco install wixtoolset --version=3.14.1 --yes --no-progress
+          choco install wixtoolset --yes --no-progress
           $wix = Join-Path ${env:ProgramFiles(x86)} 'WiX Toolset v3.14'
           if (-not (Test-Path (Join-Path $wix 'bin/candle.exe'))) { throw "WiX v3 not found at $wix" }
           if (-not (Test-Path (Join-Path $wix 'SDK/Microsoft.Deployment.WindowsInstaller.dll'))) { throw "WiX DTF SDK not found at $wix" }

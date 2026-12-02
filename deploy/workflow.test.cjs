@@ -12,6 +12,8 @@ test('manual MSI workflow allocates and records version before Windows build and
   assert.doesNotMatch(workflow, /^\s+(?:push|pull_request):/m);
   assert.match(workflow, /if: github\.ref == 'refs\/heads\/main'/);
   assert.match(workflow, /runs-on: windows-2022/);
+  assert.match(workflow, /choco install wixtoolset --yes --no-progress/);
+  assert.doesNotMatch(workflow, /choco install wixtoolset --version=/);
   assert.match(workflow, /version-ledger\.cjs/);
   assert.match(workflow, /git push origin HEAD:main/);
   assert.match(workflow, /commit_sha: \$\{\{ steps\.commit-ledger\.outputs\.commit_sha \}\}/);
