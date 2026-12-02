@@ -1,0 +1,124 @@
+name: Build and Release MSI
+
+on:
+  workflow_dispatch:
+
+jobs:
+  allocate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.allocate-version.outputs.version }}
+      commit_sha: ${{ steps.commit-ledger.outputs.commit_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Allocate version
+        id: allocate-version
+        shell: bash
+        run: |
+          node deploy/version-ledger.cjs --ledger=deploy/version-ledger.json --run-id="$GITHUB_RUN_ID" --output=version-assignment.json > allocation.json
+          VERSION="$(node -p "require('./version-assignment.json').version")"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Commit consumed version to main
+        id: commit-ledger
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add deploy/version-ledger.json
+          git commit -m "chore(release): allocate MSI v${{ steps.allocate-version.outputs.version }}"
+          git push origin HEAD:main
+          echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: allocate
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.allocate.outputs.commit_sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Set MSI version in package manifests
+        shell: pwsh
+        env:
+          MSI_VERSION: ${{ needs.allocate.outputs.version }}
+        run: |
+          npm version $env:MSI_VERSION --no-git-tag-version --allow-same-version
+      - name: Install WiX Toolset v3
+        shell: pwsh
+        run: |
+          choco install wixtoolset --version=3.14.1 --yes --no-progress
+          $wix = Join-Path ${env:ProgramFiles(x86)} 'WiX Toolset v3.14'
+          if (-not (Test-Path (Join-Path $wix 'bin/candle.exe'))) { throw "WiX v3 not found at $wix" }
+          if (-not (Test-Path (Join-Path $wix 'SDK/Microsoft.Deployment.WindowsInstaller.dll'))) { throw "WiX DTF SDK not found at $wix" }
+          "WIX=$wix" >> $env:GITHUB_ENV
+          "WIX_SDK=$(Join-Path $wix 'SDK')" >> $env:GITHUB_ENV
+      - name: Install dependencies
+        run: npm ci
+      - name: Build MSI
+        id: build-msi
+        run: npm run make
+      - name: Prepare MSI and checksum
+        id: msi-assets
+        shell: pwsh
+        env:
+          MSI_VERSION: ${{ needs.allocate.outputs.version }}
+        run: |
+          $msi = "out/make/unified/x64/CloudMeet-$env:MSI_VERSION-x64.msi"
+          node deploy/release-assets.cjs "--msi=$msi" "--version=$env:MSI_VERSION"
+          "msi=$msi" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cloudmeet-msi-${{ needs.allocate.outputs.version }}
+          path: |
+            ${{ steps.msi-assets.outputs.msi }}
+            out/make/unified/x64/SHA256SUMS
+          if-no-files-found: error
+
+  publish:
+    needs: [allocate, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.allocate.outputs.commit_sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: cloudmeet-msi-${{ needs.allocate.outputs.version }}
+          path: release-assets
+      - name: Verify release assets
+        shell: bash
+        env:
+          MSI_VERSION: ${{ needs.allocate.outputs.version }}
+        run: |
+          cd release-assets
+          sha256sum --check SHA256SUMS
+          test -f "CloudMeet-${MSI_VERSION}-x64.msi"
+      - name: Create GitHub Release
+        id: publish-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MSI_VERSION: ${{ needs.allocate.outputs.version }}
+        run: |
+          gh release create "v$MSI_VERSION" \
+            --title "CloudMeet v$MSI_VERSION" \
+            --notes "Unsigned Windows MSI release. This workflow builds and publishes the installer only; it does not deploy it." \
+            --draft \
+            --latest=false
+          gh release upload "v$MSI_VERSION" \
+            "release-assets/CloudMeet-$MSI_VERSION-x64.msi" \
+            "release-assets/SHA256SUMS"
+          gh release edit "v$MSI_VERSION" --draft=false

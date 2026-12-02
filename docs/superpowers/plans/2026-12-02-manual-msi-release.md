@@ -40,10 +40,10 @@
 - `allocate({ ledgerPath: string, runId: string, now: string }): Promise<{ version: string; ledger: object }>`：更新台账并返回分配结果。
 - 无额外 npm 依赖；可通过 CLI 传入台账路径、run id 与输出结果路径。
 
-- [ ] **Step 1: 编写版本递增和台账校验测试**：覆盖 `1.0.0 → 1.0.1`、patch 进位、非法版本、损坏/缺失台账拒绝、运行记录持久化。
-- [ ] **Step 2: 运行测试确认失败**：`node --test deploy/version-ledger.test.cjs`；预期因分配器模块缺失而失败。
-- [ ] **Step 3: 实现分配器与 CLI**：仅在校验成功后原子写入台账，CLI 输出分配版本和元数据。
-- [ ] **Step 4: 重跑测试确认通过**：`node --test deploy/version-ledger.test.cjs`。
+- [x] **Step 1: 编写版本递增和台账校验测试**：覆盖 `1.0.0 → 1.0.1`、patch 进位、非法版本、损坏/缺失台账拒绝、运行记录持久化。
+- [x] **Step 2: 运行测试确认失败**：`node --test deploy/version-ledger.test.cjs`；预期因分配器模块缺失而失败。
+- [x] **Step 3: 实现分配器与 CLI**：仅在校验成功后原子写入台账，CLI 输出分配版本和元数据。
+- [x] **Step 4: 重跑测试确认通过**：`node --test deploy/version-ledger.test.cjs`。
 
 ### Task 2: 可复用发布资产工具
 
@@ -55,10 +55,10 @@
 - CLI 接收 MSI 路径与版本，验证文件存在且文件名/版本一致，生成同目录 `SHA256SUMS`。
 - 哈希使用 Node.js 内置 `crypto`，不增加依赖。
 
-- [ ] **Step 1: 编写资产校验与 SHA-256 测试**：覆盖正确 MSI、文件缺失、版本不匹配、哈希内容格式。
-- [ ] **Step 2: 运行测试确认失败**：`node --test deploy/release-assets.test.cjs`。
-- [ ] **Step 3: 实现资产准备 CLI**：拒绝不匹配资产并生成确定格式的 SHA-256 清单。
-- [ ] **Step 4: 重跑测试确认通过**：`node --test deploy/release-assets.test.cjs`。
+- [x] **Step 1: 编写资产校验与 SHA-256 测试**：覆盖正确 MSI、文件缺失、版本不匹配、哈希内容格式。
+- [x] **Step 2: 运行测试确认失败**：`node --test deploy/release-assets.test.cjs`。
+- [x] **Step 3: 实现资产准备 CLI**：拒绝不匹配资产并生成确定格式的 SHA-256 清单。
+- [x] **Step 4: 重跑测试确认通过**：`node --test deploy/release-assets.test.cjs`。
 
 ### Task 3: 手动构建并发布 workflow
 
@@ -73,13 +73,13 @@
 - 构建在 Windows runner 执行 `npm ci` 与仓库统一 MSI 构建流程；从 `out/make/unified/x64/` 收集与分配版本相符的 MSI。
 - Release tag 为 `v<major>.<minor>.<patch>`；上传 MSI 与 `SHA256SUMS`，使用 `GITHUB_TOKEN`。
 
-- [ ] **Step 1: 编写 workflow 结构测试**：断言仅 workflow_dispatch、包含分配→记账→Windows 构建→Release 顺序、使用分配版本、失败构建不创建 Release。
-- [ ] **Step 2: 运行测试确认失败**：`node --test deploy/workflow.test.cjs`。
-- [ ] **Step 3: 实现 workflow**：用 `contents: write` 完成台账提交和 Release 创建；配置 Windows runner/WiX v3；上传与版本匹配的 MSI 和哈希文件。
-- [ ] **Step 4: 删除错误工作流并运行结构测试**：确认 `manual-test.yml` 不存在且 workflow 测试通过。
-- [ ] **Step 5: 验证完整测试套件**：运行 `npm test` 及 `node --test deploy/*.test.cjs`；报告所有失败。
+- [x] **Step 1: 编写 workflow 结构测试**：断言仅 workflow_dispatch、包含分配→记账→Windows 构建→Release 顺序、使用分配版本、失败构建不创建 Release。
+- [x] **Step 2: 运行测试确认失败**：`node --test deploy/workflow.test.cjs`。
+- [x] **Step 3: 实现 workflow**：用 `contents: write` 完成台账提交和 Release 创建；配置 Windows runner/WiX v3；上传与版本匹配的 MSI 和哈希文件。
+- [x] **Step 4: 删除错误工作流并运行结构测试**：确认 `manual-test.yml` 不存在且 workflow 测试通过。
+- [x] **Step 5: 验证完整测试套件**：运行 `npm test` 及 `node --test deploy/*.test.cjs`；报告所有失败。
 
 ### Task 4: 最终检查
 
-- [ ] 执行 `git diff --check`，检查最终 diff 仅包含本方案范围内的文件。
-- [ ] 确认 `deployment.env` 用户已有修改仍保持未改动。
+- [x] 执行 `git diff --check`，检查最终 diff 仅包含本方案范围内的文件。
+- [x] 确认 `deployment.env` 用户已有修改仍保持未改动。
