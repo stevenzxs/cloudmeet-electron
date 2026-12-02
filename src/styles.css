@@ -999,19 +999,6 @@ input:focus {
   background: var(--bg);
 }
 .offline-entry[hidden] { display: none; }
-.top-level-login-prompt {
-  display: none;
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  align-items: center;
-  justify-content: center;
-  background: #f3f5f9;
-  text-align: center;
-}
-.login-required .top-level-login-prompt { display: flex; }
-.top-level-login-prompt h1 { margin: 0 0 12px; }
-.top-level-login-prompt p { margin: 0 0 20px; color: var(--muted); }
 .offline-entry__spinner[hidden], .offline-entry__card[hidden] { display: none; }
 .offline-entry__spinner {
   width: 36px;
