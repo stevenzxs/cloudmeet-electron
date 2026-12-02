@@ -20,16 +20,20 @@ try{$services=Rows 'SELECT Name FROM ServiceInstall' @('name') | ForEach-Object 
 try{$actions=Rows 'SELECT Action FROM CustomAction' @('name') | ForEach-Object name}catch{$actions=@()}
 try{$iconRows=Rows 'SELECT Name FROM Icon' @('name') | ForEach-Object name}catch{$iconRows=@()}
 $extract=Join-Path $env:TEMP ('cloudmeet-msi-extract-' + [guid]::NewGuid().ToString('N'))
+$msiLog=Join-Path $env:TEMP ('cloudmeet-msi-extract-' + [guid]::NewGuid().ToString('N') + '.log')
+$path=(Resolve-Path -LiteralPath $path -ErrorAction Stop).Path
 New-Item -ItemType Directory -Path $extract | Out-Null
 try {
-  $proc=Start-Process msiexec.exe -ArgumentList @('/a', $path, ('TARGETDIR=' + $extract), '/qn', '/norestart') -Wait -PassThru
-  if($proc.ExitCode -ne 0){throw "MSI administrative extraction failed: $($proc.ExitCode)"}
+  $msiArgs=@('/a', ('"' + $path + '"'), ('TARGETDIR="' + $extract + '"'), '/qn', '/norestart', '/L*V', ('"' + $msiLog + '"'))
+  $proc=Start-Process -FilePath (Join-Path $env:SystemRoot 'System32/msiexec.exe') -ArgumentList $msiArgs -Wait -PassThru
+  if($proc.ExitCode -ne 0){$tail=if(Test-Path $msiLog){(Get-Content -LiteralPath $msiLog -Tail 30) -join ' ';}else{'No Windows Installer log was created.'};throw ('MSI administrative extraction failed: ' + $proc.ExitCode + '. Log: ' + $msiLog + ' ' + $tail)}
   $exe=Get-ChildItem -LiteralPath $extract -Filter 'cloudmeet.exe' -File -Recurse | Select-Object -First 1
   $asar=Get-ChildItem -LiteralPath $extract -Filter 'app.asar' -File -Recurse | Select-Object -First 1
   $icon=$false
   if($exe){$stream=[IO.File]::OpenRead($exe.FullName);try{$reader=New-Object IO.BinaryReader($stream);$icon=($reader.ReadUInt16() -eq 0x5A4D)}finally{$stream.Dispose()}}
   $payload=@(); if($extract){$payload=Get-ChildItem -LiteralPath $extract -File -Recurse | ForEach-Object { $_.FullName.Substring($extract.Length).TrimStart('\\','/') -replace '\\\\','/' }}
 } finally { Remove-Item -LiteralPath $extract -Recurse -Force -ErrorAction SilentlyContinue }
+Remove-Item -LiteralPath $msiLog -Force -ErrorAction SilentlyContinue
 @{version=$version[0].value;architecture=$arch;files=@($files);shortcuts=@($shortcuts);components=@($components);directories=@($directories);services=@($services);customActions=@($actions);icons=@($iconRows);iconResource=$icon;payload=@($payload)} | ConvertTo-Json -Depth 6 -Compress`;
   const { stdout } = await exec('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand',
     Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, maxBuffer: 4 * 1024 * 1024 });

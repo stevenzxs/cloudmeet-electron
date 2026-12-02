@@ -1,6 +1,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const { verifyNativeMsi } = require('./verify-native-msi.cjs');
+
+test('Windows extraction resolves the MSI path and passes installer arguments without shell re-quoting', () => {
+  const source = fs.readFileSync(require.resolve('./verify-native-msi.cjs'), 'utf8');
+  assert.match(source, /Resolve-Path -LiteralPath \$path/);
+  assert.match(source, /@\('\/a', \('\"' \+ \$path \+ '\"'\), \('TARGETDIR=\"' \+ \$extract \+ '\"'\)/);
+  assert.match(source, /\.log/);
+  assert.doesNotMatch(source, /Start-Process msiexec\.exe -ArgumentList/);
+});
 
 function inspector(overrides = {}) {
   return {
