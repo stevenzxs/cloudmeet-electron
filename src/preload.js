@@ -4,6 +4,21 @@ const { contextBridge, ipcRenderer } = require('electron');
 // 子 iframe 仅使用专用采集桥，不能访问壳的文件和窗口接口。
 if (process.isMainFrame) contextBridge.exposeInMainWorld('cloudmeet', {
   getDeploymentConfig() { return ipcRenderer.invoke('deployment-config-get'); },
+  onTopLevelLoginComplete(handler) {
+    ipcRenderer.on('top-level-login-complete', handler);
+  },
+  onTopLevelLoginRequired(handler) {
+    ipcRenderer.on('top-level-login-required', handler);
+  },
+  onTopLevelLoginCancelled(handler) {
+    ipcRenderer.on('top-level-login-cancelled', handler);
+  },
+  onTopLevelLoginRetry(handler) {
+    ipcRenderer.on('top-level-login-retry', handler);
+  },
+  openTopLevelLogin() {
+    return ipcRenderer.invoke('top-level-login-open');
+  },
   onDeploymentFrameNavigation(handler) {
     ipcRenderer.on('deployment-frame-navigation', (_event, url) => handler(url));
   },

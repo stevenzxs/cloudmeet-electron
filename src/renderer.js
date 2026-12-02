@@ -6,12 +6,35 @@ const sharedRecordingSettings = typeof window !== 'undefined' && window.Recordin
 
 // 当前生效的服务器工作台地址：启动时从主进程读取用户配置覆盖编译期默认值。
 let currentServerUrl = DEFAULT_URL;
+const isMeetingWindow = new URLSearchParams(window.location.search).get('mode') === 'meeting';
+let loginRequired = true;
+let pendingDesktopUrl = '';
+
+window.cloudmeet?.onTopLevelLoginComplete?.(() => {
+  loginRequired = false;
+  document.body.classList.remove('login-required');
+  if (frame) frame.src = 'about:blank';
+  loadFrameUrl(pendingDesktopUrl || currentServerUrl);
+});
+window.cloudmeet?.onTopLevelLoginRequired?.(() => {
+  loginRequired = true;
+  if (frame) frame.src = 'about:blank';
+});
+window.cloudmeet?.onTopLevelLoginCancelled?.(() => {
+  loginRequired = true;
+  if (frame) frame.src = 'about:blank';
+  document.body.classList.add('login-required');
+});
+window.cloudmeet?.onTopLevelLoginRetry?.(() => {
+  if (loginRequired) document.body.classList.add('login-required');
+});
+document.querySelector('#topLevelLoginRetry')?.addEventListener('click', () => window.cloudmeet.openTopLevelLogin());
 
 const frame = document.querySelector('#meetingFrame');
 let pendingFrameUrl = '';
 const offlineEntry = window.createOfflineEntry({
   frame,
-  reload() { if (pendingFrameUrl) loadFrameUrl(pendingFrameUrl); },
+  reload() { if (!loginRequired && pendingFrameUrl) loadFrameUrl(pendingFrameUrl); },
 });
 window.cloudmeet?.onDeploymentFrameNavigation?.(url => offlineEntry.navigation(url));
 const inviteModal = document.querySelector('#inviteModal');
@@ -56,7 +79,6 @@ const SETTINGS_TAB_TITLES = {
 };
 
 // 会议窗口使用系统原生边框/标题栏（frame: true），隐藏外壳自绘控件条，避免与系统按钮重复。
-const isMeetingWindow = new URLSearchParams(window.location.search).get('mode') === 'meeting';
 if (isMeetingWindow) {
   document.body.classList.add('meeting-shell');
 }
@@ -879,6 +901,10 @@ function getCloseButtonAnchor() {
 
 /** 加载 iframe 目标页，统一追加 desktop=1，方便 Web 端识别桌面壳环境。 */
 function loadFrameUrl(url) {
+  if (loginRequired && !isMeetingWindow) {
+    pendingDesktopUrl = url || pendingDesktopUrl || currentServerUrl;
+    return;
+  }
   pendingFrameUrl = url;
   offlineEntry.start(url);
   frame.src = buildDesktopUrl(url);
@@ -1004,6 +1030,12 @@ window.cloudmeet.getDeploymentConfig().then((config) => {
     document.body.classList.add('meeting-shell');
   }
   meetingPerfMark('meeting-window-url-ready');
-  loadFrameUrl(url || currentServerUrl);
-  meetingPerfMark('remote-frame-load-requested');
+  pendingDesktopUrl = url || currentServerUrl;
+  if (url) {
+    loginRequired = false;
+    loadFrameUrl(pendingDesktopUrl);
+    meetingPerfMark('remote-frame-load-requested');
+    return;
+  }
+  window.cloudmeet.openTopLevelLogin();
 });

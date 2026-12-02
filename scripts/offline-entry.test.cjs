@@ -49,8 +49,8 @@ test('off-origin login navigation does not suppress offline recovery', () => {
 });
 test('main forwards only configured-origin frame navigation to the offline shell', () => {
   const main = fs.readFileSync(require.resolve('../src/main.js'), 'utf8');
-  assert.match(main, /did-frame-navigate', reportDeploymentFrameNavigation/);
-  assert.match(main, /did-navigate-in-page', reportDeploymentFrameNavigation/);
+  assert.match(main, /did-frame-navigate', \(_event, url, code, status, isMainFrame\) =>\s*reportDeploymentFrameNavigation\(_event, url, code, status, isMainFrame\)\)/);
+  assert.match(main, /did-navigate-in-page', \(_event, url, isMainFrame, frameProcessId, frameRoutingId\)/);
   assert.match(main, /destination\.origin !== deploymentConfig\.origin/);
   assert.match(main, /send\('deployment-frame-navigation', url\)/);
   const preload = fs.readFileSync(require.resolve('../src/preload.js'), 'utf8');

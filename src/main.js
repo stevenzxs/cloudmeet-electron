@@ -48,6 +48,8 @@ const PROTOCOL = 'cloudmeet';
 const APP_ICON = path.join(__dirname, '..', 'assets', 'icons', process.platform === 'win32' ? 'zhsz.ico' : 'zhsz.png');
 
 let mainWindow;
+let topLevelLoginWindow;
+let loginComplete = false;
 let pendingInvite = null;
 let sharePickerSequence = 0;
 const sharePickerRequests = new Map();
@@ -258,6 +260,98 @@ function sendToWindow(win, channel, payload, ...extraArgs) {
   if (win && !win.isDestroyed()) {
     win.webContents.send(channel, payload, ...extraArgs);
   }
+}
+
+function isConfiguredOriginUrl(rawUrl) {
+  try {
+    return new URL(rawUrl).origin === deploymentConfig.origin;
+  } catch {
+    return false;
+  }
+}
+
+function isLoginRoute(rawUrl) {
+  try {
+    const destination = new URL(rawUrl);
+    return destination.origin === deploymentConfig.origin && destination.pathname === '/cm/login';
+  } catch {
+    return false;
+  }
+}
+
+async function validateTopLevelLogin(contents) {
+  try {
+    return await contents.executeJavaScript(`(async () => {
+      try {
+        const response = await fetch(${JSON.stringify(`${deploymentConfig.origin}/mapi/auth/me`)}, { credentials: 'include' });
+        if (!response.ok) return false;
+        const body = await response.json();
+        const user = body?.data ?? body;
+        return Boolean(user && typeof user.id === 'string' && user.id.length > 0);
+      } catch {
+        return false;
+      }
+    })()`);
+  } catch {
+    return false;
+  }
+}
+
+function completeTopLevelLogin() {
+  loginComplete = true;
+  if (topLevelLoginWindow && !topLevelLoginWindow.isDestroyed()) topLevelLoginWindow.close();
+  topLevelLoginWindow = null;
+  sendToRenderer('top-level-login-complete');
+}
+
+function openTopLevelLogin() {
+  if (topLevelLoginWindow && !topLevelLoginWindow.isDestroyed()) {
+    topLevelLoginWindow.focus();
+    return;
+  }
+  loginComplete = false;
+  topLevelLoginWindow = new BrowserWindow({
+    width: 520,
+    height: 760,
+    minWidth: 420,
+    minHeight: 600,
+    title: '登录云会议',
+    icon: getWindowIcon(),
+    show: true,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+    },
+  });
+  const loginWindow = topLevelLoginWindow;
+  loginWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (!isConfiguredOriginUrl(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  loginWindow.webContents.on('will-navigate', (event, url) => {
+    if (!isConfiguredOriginUrl(url)) event.preventDefault();
+  });
+  loginWindow.webContents.on('did-navigate', async (_event, url) => {
+    if (!isConfiguredOriginUrl(url) || !/\/desktop\/?$/.test(new URL(url).pathname)) return;
+    if (await validateTopLevelLogin(loginWindow.webContents)
+      && topLevelLoginWindow === loginWindow && !loginWindow.isDestroyed()
+      && isConfiguredOriginUrl(loginWindow.webContents.getURL())
+      && /\/desktop\/?$/.test(new URL(loginWindow.webContents.getURL()).pathname)) {
+      completeTopLevelLogin();
+    }
+  });
+  loginWindow.on('closed', () => {
+    if (topLevelLoginWindow !== loginWindow) return;
+    topLevelLoginWindow = null;
+    if (!loginComplete) {
+      sendToRenderer('top-level-login-cancelled');
+      sendToRenderer('top-level-login-retry');
+    }
+  });
+  const loginUrl = new URL('/cm/login?redirect=/desktop', deploymentConfig.origin).href;
+  loginWindow.loadURL(loginUrl);
 }
 
 function getFfmpegExecutablePath() {
@@ -1127,6 +1221,11 @@ ipcMain.handle('user-save', (_event, payload) => {
 // 服务器地址读写：用户配置优先于渲染层编译期 DEFAULT_URL；非法地址不覆盖现有配置。
 ipcMain.handle('server-get', () => readStoredServerUrl());
 ipcMain.handle('deployment-config-get', () => deploymentConfig);
+ipcMain.handle('top-level-login-open', (event) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) return false;
+  openTopLevelLogin();
+  return true;
+});
 ipcMain.handle('server-save', () => readStoredServerUrl());
 
 ipcMain.handle('settings-get', () => readStoredSettings());
@@ -1522,14 +1621,33 @@ function createMainWindow() {
     return { action: 'deny' };
   });
 
-  const reportDeploymentFrameNavigation = (_event, url) => {
+  const reportDeploymentFrameNavigation = (_event, url, _httpResponseCode, _httpStatusText, isMainFrame) => {
     let destination;
     try { destination = new URL(url); } catch { return; }
     if (destination.origin !== deploymentConfig.origin) return;
     mainWindow?.webContents.send('deployment-frame-navigation', url);
   };
-  mainWindow.webContents.on('did-frame-navigate', reportDeploymentFrameNavigation);
-  mainWindow.webContents.on('did-navigate-in-page', reportDeploymentFrameNavigation);
+  mainWindow.webContents.on('will-frame-navigate', (event, details) => {
+    if (details.isMainFrame || !isLoginRoute(details.url)) return;
+    const frame = details.frame;
+    if (!frame || frame.parent !== mainWindow.webContents.mainFrame) return;
+    event.preventDefault();
+    loginComplete = false;
+    sendToRenderer('top-level-login-required');
+    openTopLevelLogin();
+  });
+  mainWindow.webContents.on('did-navigate-in-page', (_event, url, isMainFrame, frameProcessId, frameRoutingId) => {
+    if (isMainFrame || !isLoginRoute(url)) return;
+    const frame = mainWindow?.webContents.mainFrame.framesInSubtree.find((candidate) =>
+      candidate.processId === frameProcessId && candidate.routingId === frameRoutingId);
+    if (!frame || frame.parent !== mainWindow.webContents.mainFrame) return;
+    _event.preventDefault?.();
+    sendToRenderer('top-level-login-required');
+    loginComplete = false;
+    openTopLevelLogin();
+  });
+  mainWindow.webContents.on('did-frame-navigate', (_event, url, code, status, isMainFrame) =>
+    reportDeploymentFrameNavigation(_event, url, code, status, isMainFrame));
 
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
