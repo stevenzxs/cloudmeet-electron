@@ -9,12 +9,11 @@
     "test": "node scripts/run-regression.cjs",
     "verify": "npm test && node --check src/main.js && node --check src/renderer.js",
     "test:native-share": "electron scripts/verify-share-electron.cjs",
-    "test:vpn": "node --test scripts/offline-entry.test.cjs scripts/windows-vpn.test.cjs scripts/vpn-panel.test.cjs scripts/openvpn-config.test.cjs scripts/openvpn-probe.test.cjs scripts/openvpn-management.test.cjs scripts/openvpn.test.cjs scripts/openvpn-panel.test.cjs scripts/openvpn-installer.test.cjs scripts/private-openvpn.test.cjs",
-    "verify:openvpn": "node scripts/build-openvpn-bundle.cjs",
     "start": "electron-forge start",
     "package": "cross-env CLOUDMEET_BUILD_MODE=release electron-forge package",
     "package:debug": "cross-env CLOUDMEET_BUILD_MODE=debug electron-forge package",
-    "make": "set \"PATH=C:\\Program Files (x86)\\WiX Toolset v3.14\\bin;%PATH%\" && cross-env CLOUDMEET_BUILD_MODE=release ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ electron-forge make"
+    "make": "set \"PATH=C:\\Program Files (x86)\\WiX Toolset v3.14\\bin;%PATH%\" && cross-env CLOUDMEET_BUILD_MODE=release ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ electron-forge make",
+    "make:msi": "node scripts/native-msi-build.cjs"
   },
   "dependencies": {
     "electron-squirrel-startup": "^1.0.1",

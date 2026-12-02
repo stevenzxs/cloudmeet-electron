@@ -5,7 +5,7 @@
 | `npm start` | Development | F12 / Ctrl+Shift+I | Multiple | No package |
 | `npm run package:debug` | Debug | F12 / Ctrl+Shift+I | Multiple | `out/debug/cloudmeet-win32-x64/` |
 | `npm run package` | Release | Disabled | Single | `out/cloudmeet-win32-x64/` |
-| `npm run make` | Release installer | Disabled | Single | `out/make/` (existing MSI and OpenVPN bundle) |
+| `npm run make` | Release installer | Disabled | Single | `out/make/` |
 
 Forge writes the build mode into the copied package metadata before ASAR creation.
 Launching the packaged executable does not require environment variables. Runtime

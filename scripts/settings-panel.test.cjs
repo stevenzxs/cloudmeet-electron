@@ -6,12 +6,15 @@ const vm = require('node:vm');
 const html = fs.readFileSync(require.resolve('../src/index.html'), 'utf8');
 const renderer = fs.readFileSync(require.resolve('../src/renderer.js'), 'utf8');
 
-test('settings expose only profile, recording, video and VPN panels', () => {
-  const expected = ['profile', 'recording', 'video', 'vpn'];
+test('settings expose only profile, recording and video panels and no VPN surface', () => {
+  const expected = ['profile', 'recording', 'video'];
   for (const attribute of ['data-settings-tab', 'data-settings-panel']) {
     assert.deepEqual([...html.matchAll(new RegExp(`${attribute}="([^"]+)"`, 'g'))].map(match => match[1]), expected);
   }
   assert.doesNotMatch(html, /preferencesServer/);
+  assert.doesNotMatch(html, /OpenVPN|data-settings-panel="vpn"|data-settings-tab="vpn"|VPN 设置|vpn-actions|ovpn/i);
+  assert.doesNotMatch(renderer, /VpnSettingsEntry|openvpn-state|vpn-panel-visibility|cloudmeetVpnPanel|setSettingsTab\('vpn'\)/i);
+  assert.doesNotMatch(fs.readFileSync(require.resolve('../src/styles.css'), 'utf8'), /openvpn|ovpn|vpn-actions|vpn-profile-field/i);
 });
 
 test('settings open without a server address element', () => {

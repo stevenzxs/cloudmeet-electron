@@ -1,5 +1,5 @@
 // Bundled startup UI: never depends on the remote server or its error-page load event.
-window.createOfflineEntry = ({ frame, openSettings, reload }) => {
+window.createOfflineEntry = ({ frame, reload }) => {
   const panel = document.getElementById('offlineEntry');
   const message = document.getElementById('offlineMessage');
   const spinner = document.getElementById('offlineSpinner');
@@ -7,14 +7,7 @@ window.createOfflineEntry = ({ frame, openSettings, reload }) => {
   let origin = '';
   let ready = false;
   let timer;
-  let vpnState;
-  document.getElementById('offlineVpn').addEventListener('click', () => openSettings('vpn'));
   document.getElementById('offlineRetry').addEventListener('click', reload);
-  document.addEventListener('openvpn-state', event => {
-    const previous = vpnState;
-    vpnState = event.detail;
-    if (vpnState === 'connected' && previous !== 'connected' && !ready && origin) reload();
-  });
   return {
     start(url) {
       origin = new URL(url).origin;
@@ -28,7 +21,7 @@ window.createOfflineEntry = ({ frame, openSettings, reload }) => {
         if (!ready) {
           spinner.hidden = true;
           failure.hidden = false;
-          message.textContent = '会议服务暂不可达，请检查网络后重试；内网环境可先连接 VPN。';
+          message.textContent = '会议服务暂不可达，请检查网络后重试。';
         }
       }, 10000);
     },

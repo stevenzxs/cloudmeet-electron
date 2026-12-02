@@ -17,7 +17,7 @@ test('malformed presented certificate fails closed for deployment host', async (
   const verify = createPrivateCaVerifier({ origin: 'https://115.190.243.21', ca });
   assert.equal(await verify({ hostname: '115.190.243.21', certificate: { data: 'invalid' } }), -2);
 });
-test('live deployment chain and presented peer validate against bundled CA', async () => {
+test('live deployment chain and presented peer validate against bundled CA', { skip: process.env.CLOUDMEET_TEST_LIVE_CA !== '1' }, async () => {
   const ca = fs.readFileSync('src/certs/cloudmeet-115-root.crt');
   const cert = await new Promise((resolve, reject) => {
     const socket = require('node:tls').connect({ host: '115.190.243.21', port: 443, ca }, () => {

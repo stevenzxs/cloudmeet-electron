@@ -2,10 +2,16 @@ name: Build and Release MSI
 
 on:
   workflow_dispatch:
+    inputs:
+      migration_vm_accepted:
+        description: 'Disposable Windows VM migration acceptance (including unified MSI upgrade) completed'
+        required: true
+        type: boolean
+        default: false
 
 jobs:
   allocate:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.migration_vm_accepted == true
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -48,12 +54,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Set MSI version in package manifests
-        shell: pwsh
-        env:
-          MSI_VERSION: ${{ needs.allocate.outputs.version }}
-        run: |
-          npm version $env:MSI_VERSION --no-git-tag-version --allow-same-version
       - name: Install WiX Toolset v3
         shell: pwsh
         run: |
@@ -67,14 +67,21 @@ jobs:
         run: npm ci
       - name: Build MSI
         id: build-msi
-        run: npm run make
+        env:
+          MSI_VERSION: ${{ needs.allocate.outputs.version }}
+        run: node scripts/native-msi-build.cjs $env:MSI_VERSION
+      - name: Verify native MSI
+        shell: pwsh
+        env:
+          MSI_VERSION: ${{ needs.allocate.outputs.version }}
+        run: node scripts/verify-native-msi.cjs "out/make/wix/x64/CloudMeet-$env:MSI_VERSION-x64.msi" $env:MSI_VERSION
       - name: Prepare MSI and checksum
         id: msi-assets
         shell: pwsh
         env:
           MSI_VERSION: ${{ needs.allocate.outputs.version }}
         run: |
-          $msi = "out/make/unified/x64/CloudMeet-$env:MSI_VERSION-x64.msi"
+          $msi = "out/make/wix/x64/CloudMeet-$env:MSI_VERSION-x64.msi"
           node deploy/release-assets.cjs "--msi=$msi" "--version=$env:MSI_VERSION"
           "msi=$msi" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
@@ -82,10 +89,11 @@ jobs:
           name: cloudmeet-msi-${{ needs.allocate.outputs.version }}
           path: |
             ${{ steps.msi-assets.outputs.msi }}
-            out/make/unified/x64/SHA256SUMS
+            out/make/wix/x64/SHA256SUMS
           if-no-files-found: error
 
   publish:
+    if: inputs.migration_vm_accepted == true
     needs: [allocate, build]
     runs-on: ubuntu-latest
     permissions:

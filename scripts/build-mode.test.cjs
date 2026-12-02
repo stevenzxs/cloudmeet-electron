@@ -29,8 +29,7 @@ function loadForge(mode) {
     __dirname: path.resolve('.'), module, process: { env: { CLOUDMEET_BUILD_MODE: mode } },
     require: id => id === '@electron-forge/plugin-fuses' ? { FusesPlugin: class {} }
       : id === '@electron/fuses' ? { FuseV1Options: {}, FuseVersion: {} }
-        : id === './scripts/build-openvpn-bundle.cjs' ? {}
-          : id === './scripts/uninstall-launcher.cjs' ? require('./uninstall-launcher.cjs') : require(id),
+      : id === './scripts/uninstall-launcher.cjs' ? require('./uninstall-launcher.cjs') : require(id),
   });
   return module.exports;
 }
@@ -56,9 +55,7 @@ test('native WiX shortcuts use the Chinese label without changing installation i
 test('native WiX keeps the established upgrade family across builds and versions', () => {
   const { MSICreator } = require('electron-wix-msi');
   const expected = 'CF24C64F-7B2E-43DE-92E9-581984AD2437';
-  // This is the desktop identity from the original unified MSI, not the VPN runtime.
-  const legacy = fs.readFileSync('scripts/unified-msi.cjs', 'utf8');
-  assert.ok(legacy.includes(`<Upgrade Id="${expected}">`));
+  // Keep the established desktop product family stable across builds.
   for (const version of ['1.0.40', '1.0.41']) {
     const maker = loadForge('release').makers.find(m => m.name === '@electron-forge/maker-wix');
     assert.equal(maker.config.upgradeCode, expected);

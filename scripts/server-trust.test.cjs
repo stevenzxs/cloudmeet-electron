@@ -31,7 +31,7 @@ test('main has no global certificate bypass', () => {
   assert.doesNotMatch(main, /callback\(true\)/);
   assert.doesNotMatch(main, /app\.on\('certificate-error'/);
   // A private deployment may register strict verification without trusting other hosts.
-  const registration = main.match(/if \(privateCaFile\) \{([\s\S]*?)\n    \}/);
+  const registration = main.match(/if \(privateCaFile \|\| clientTrust\?\.caFile\) \{([\s\S]*?)\n    \}/);
   assert.ok(registration, 'private CA registration must be scoped to the explicit deployment');
   assert.equal((main.match(/setCertificateVerifyProc/g) || []).length, 1);
   assert.match(registration[1], /origin: deploymentConfig\.origin/);

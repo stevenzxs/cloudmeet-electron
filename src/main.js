@@ -3,10 +3,6 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
-const { pathToFileURL } = require('node:url');
-const { isTrustedVpnSender } = require('./windows-vpn');
-const { createOpenVpn } = require('./openvpn');
-let openVpn;
 const { createShareController } = require('./share-controller');
 let shareController;
 let ffmpegStaticPath = null;
@@ -19,7 +15,7 @@ try {
 // 主进程 require 时文件底部走 module.exports 分支，不会执行页面侧逻辑。
 const { installCaptureRuntime } = require('./share-capture-preload.js');
 const { app, BrowserWindow, Menu, ipcMain,
-  dialog, shell, session, desktopCapturer, nativeTheme, screen, safeStorage } = require('electron');
+  dialog, shell, session, desktopCapturer, nativeTheme, screen } = require('electron');
 const { getBuildPolicy } = require('./build-mode');
 const buildPolicy = getBuildPolicy(app.isPackaged, require('../package.json'));
 
@@ -1110,29 +1106,6 @@ ipcMain.on('window-close-request', (event) => {
   win.close();
 });
 // 用户信息读写：桌面端存储为唯一权威来源，Web 端通过渲染层中转同步。
-// VPN controls belong to the bundled shell only, never to the remote meeting iframe.
-function getOpenVpn(event) {
-  if (!isTrustedVpnSender(event, pathToFileURL(path.join(__dirname, 'index.html')).href)) {
-    throw new Error('不允许此页面操作 OpenVPN。');
-  }
-  if (!openVpn) openVpn = createOpenVpn({ directory: path.join(app.getPath('userData'), 'openvpn'), secure: safeStorage });
-  return openVpn;
-}
-for (const [channel, method] of [['status', 'snapshot'], ['routes', 'saveRoutes'], ['test-address', 'saveTestAddress'], ['test', 'testConnection'], ['connect', 'connect'], ['disconnect', 'disconnect']]) {
-  ipcMain.handle(`openvpn-${channel}`, (event, payload) => getOpenVpn(event)[method](payload));
-}
-ipcMain.handle('openvpn-import', async event => {
-  const manager = getOpenVpn(event);
-  const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
-    title: '导入 OpenVPN 配置', properties: ['openFile'], filters: [{ name: 'OpenVPN 配置', extensions: ['ovpn'] }],
-  });
-  if (result.canceled || !result.filePaths[0]) return null;
-  const file = result.filePaths[0];
-  if ((await fs.promises.stat(file)).size > 1024 * 1024) throw new Error('OpenVPN 配置不能超过 1 MB。');
-  return manager.importProfile(path.basename(file), await fs.promises.readFile(file, 'utf8'));
-});
-app.on('before-quit', () => openVpn?.dispose());
-
 ipcMain.handle('user-get', () => readStoredUser());
 ipcMain.handle('user-save', (_event, payload) => {
   const rawName = typeof payload === 'string' ? payload : payload?.name;

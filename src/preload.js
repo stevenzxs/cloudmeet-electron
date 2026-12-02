@@ -4,13 +4,6 @@ const { contextBridge, ipcRenderer } = require('electron');
 // 子 iframe 仅使用专用采集桥，不能访问壳的文件和窗口接口。
 if (process.isMainFrame) contextBridge.exposeInMainWorld('cloudmeet', {
   getDeploymentConfig() { return ipcRenderer.invoke('deployment-config-get'); },
-  openVpnStatus() { return ipcRenderer.invoke('openvpn-status'); },
-  openVpnImport() { return ipcRenderer.invoke('openvpn-import'); },
-  openVpnSaveRoutes(routes) { return ipcRenderer.invoke('openvpn-routes', routes); },
-  openVpnConnect(credentials) { return ipcRenderer.invoke('openvpn-connect', credentials); },
-  openVpnDisconnect() { return ipcRenderer.invoke('openvpn-disconnect'); },
-  openVpnSaveTestAddress(address) { return ipcRenderer.invoke('openvpn-test-address', address); },
-  openVpnTest() { return ipcRenderer.invoke('openvpn-test'); },
   onReloadIframe(handler) {
     ipcRenderer.on('reload-iframe', handler);
   },

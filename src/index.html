@@ -86,10 +86,7 @@
       <div id="offlineFailure" class="offline-entry__card" hidden>
         <h1>连接暂未成功</h1>
         <p id="offlineMessage" role="status" aria-live="polite"></p>
-        <div class="vpn-actions">
-          <button id="offlineVpn" class="btn-primary" type="button">VPN 设置</button>
-          <button id="offlineRetry" class="btn-ghost" type="button">重新加载</button>
-        </div>
+        <button id="offlineRetry" class="btn-ghost" type="button">重新加载</button>
       </div>
     </section>
 
@@ -137,9 +134,6 @@
           <button class="settings-dialog__nav" type="button" data-settings-tab="video">
             <span>视频</span>
           </button>
-          <button class="settings-dialog__nav" type="button" data-settings-tab="vpn">
-            <span>VPN</span>
-          </button>
         </aside>
         <main class="settings-dialog__main">
           <header class="settings-dialog__head">
@@ -152,8 +146,8 @@
           </header>
           <section class="settings-dialog__panel" data-settings-panel="profile" hidden>
             <div class="settings-dialog__group">
-              <label class="ovpn-field" for="preferencesName"><span>用户名</span><input id="preferencesName" type="text" maxlength="20" autocomplete="off" /></label>
-              <div class="ovpn-field"><span>用户 ID（只读）</span><p id="preferencesUserId" class="settings-dialog__readonly"></p></div>
+              <label class="settings-dialog__field" for="preferencesName"><span>用户名</span><input id="preferencesName" type="text" maxlength="20" autocomplete="off" /></label>
+              <div class="settings-dialog__field"><span>用户 ID（只读）</span><p id="preferencesUserId" class="settings-dialog__readonly"></p></div>
               <p id="preferencesUserResult" role="status" aria-live="polite"></p>
             </div>
           </section>
@@ -219,39 +213,6 @@
                 </div>
                 <p class="settings-dialog__hint">0 表示关闭；开启时最小 15 秒。选择宫格布局后，按当前宫格数量分批轮换在线成员。</p>
               </div>
-            </div>
-          </section>
-          <section class="settings-dialog__panel" data-settings-panel="vpn" hidden>
-            <div class="settings-dialog__group">
-              <div class="settings-dialog__label">VPN <span id="ovpnStatus" class="ovpn-status" role="status" aria-live="polite">尚未读取</span></div>
-              <div class="vpn-actions">
-                <button id="ovpnConnect" class="btn-primary" type="button" disabled>连接 OpenVPN</button>
-                <button id="ovpnDisconnect" class="btn-ghost" type="button" disabled>断开</button>
-                <button id="ovpnRefresh" class="settings-dialog__action" type="button">刷新状态</button>
-              </div>
-              <p id="ovpnError" class="settings-dialog__error" role="alert" hidden></p>
-            </div>
-            <div class="settings-dialog__group">
-              <div class="settings-dialog__label">配置文件与分流</div>
-              <div class="vpn-actions"><button id="ovpnImport" class="settings-dialog__action" type="button">导入 .ovpn 配置</button><span id="ovpnName">尚未导入配置</span></div>
-              <label class="ovpn-field" for="ovpnRoutes"><span>目标 IPv4 / 网段（每行一个）</span>
-                <textarea id="ovpnRoutes" rows="4" spellcheck="false" placeholder="10.10.1.20&#10;10.20.0.0/16" aria-describedby="ovpnRouteHint"></textarea>
-              </label>
-              <p id="ovpnRouteHint" class="settings-dialog__hint">支持单 IP 和 /8 至 /32 网段，不支持 IPv6 或默认路由。关闭设置或连接前自动保存，重新连接后生效。</p>
-              <div id="ovpnCredentials" class="ovpn-credentials" hidden>
-                <label class="ovpn-field" for="ovpnUsername"><span>用户名（按配置需要填写）</span><input id="ovpnUsername" type="text" autocomplete="off" maxlength="4096" /></label>
-                <label class="ovpn-field" for="ovpnPassword"><span>密码（不保存）</span><input id="ovpnPassword" type="password" autocomplete="off" maxlength="4096" /></label>
-              </div>
-            </div>
-            <div class="settings-dialog__group">
-              <div class="settings-dialog__label">连接测试</div>
-              <label class="ovpn-field" for="ovpnTestAddress"><span>测试地址</span><input id="ovpnTestAddress" type="url" maxlength="2048" spellcheck="false" placeholder="http://10.8.0.1/vpn-probe" aria-describedby="ovpnTestHint" /></label>
-              <p id="ovpnTestHint" class="settings-dialog__hint">填写分流目标内的 IPv4 HTTP/HTTPS 地址，关闭设置或连接前自动保存，连接后测试。</p>
-              <div class="vpn-actions">
-                <button id="ovpnTest" class="settings-dialog__action" type="button" disabled>测试 VPN</button>
-                <span id="ovpnTestResult" role="status" aria-live="polite"></span>
-              </div>
-              <p class="settings-dialog__hint">请使用内联证书配置；不支持脚本、插件和外部证书文件。退出云会议会请求断开本应用建立的 OpenVPN。断开后不提供直连阻断保护。</p>
             </div>
           </section>
         </main>
@@ -326,8 +287,6 @@
     </div>
 
     <script src="./recording-settings.js"></script>
-    <script src="./openvpn-panel.js"></script>
-    <script src="./vpn-settings-entry.js"></script>
     <script src="./offline-entry.js"></script>
     <script src="./renderer.js"></script>
   </body>

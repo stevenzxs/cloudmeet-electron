@@ -2,7 +2,6 @@ const path = require('path');
 const fs = require('node:fs/promises');
 const { FusesPlugin } = require('@electron-forge/plugin-fuses');
 const { FuseV1Options, FuseVersion } = require('@electron/fuses');
-const { verifyPayload } = require('./scripts/build-openvpn-bundle.cjs');
 
 // 桌面端统一使用 zhsz 图标；Forge 会按平台读取对应扩展名资源。
 const iconPath = path.resolve(__dirname, 'assets', 'icons', 'zhsz');
@@ -24,12 +23,6 @@ module.exports = {
       metadata.cloudmeetBuildMode = buildMode;
       await fs.writeFile(file, `${JSON.stringify(metadata, null, 2)}\n`, 'utf8');
     },
-    preMake: async () => {
-      if (process.platform === 'win32') await verifyPayload();
-    },
-    postMake: async (_config, results) => process.platform === 'win32'
-      ? require('./scripts/unified-msi.cjs').buildUnifiedMsi(results, require('./package.json').version, await verifyPayload())
-      : results,
   },
   packagerConfig: {
     asar: {
@@ -54,8 +47,7 @@ module.exports = {
         name: '云会议',
         // Localize display names without changing registry/install identifiers.
         shortName: 'CloudMeet',
-        // Keep the desktop upgrade family stable; omission makes each build a
-        // separate product family in electron-wix-msi. Reuse the unified MSI ID.
+        // Keep the desktop upgrade family stable across native MSI releases.
         upgradeCode: 'CF24C64F-7B2E-43DE-92E9-581984AD2437',
         shortcutName: '云会议',
         // WiX defaults to a Western code page even with language=2052.

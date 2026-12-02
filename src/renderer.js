@@ -10,7 +10,7 @@ let currentServerUrl = DEFAULT_URL;
 const frame = document.querySelector('#meetingFrame');
 let pendingFrameUrl = '';
 const offlineEntry = window.createOfflineEntry({
-  frame, openSettings,
+  frame,
   reload() { if (pendingFrameUrl) loadFrameUrl(pendingFrameUrl); },
 });
 const inviteModal = document.querySelector('#inviteModal');
@@ -52,7 +52,6 @@ const SETTINGS_TAB_TITLES = {
   profile: '个人信息',
   recording: '录制',
   video: '视频',
-  vpn: 'VPN',
 };
 
 // 会议窗口使用系统原生边框/标题栏（frame: true），隐藏外壳自绘控件条，避免与系统按钮重复。
@@ -306,7 +305,6 @@ function applyServerFromFrame(rawUrl) {
 
 function handleFrameMessage(event) {
   offlineEntry.message(event);
-  if (window.VpnSettingsEntry.handleVpnSettingsRequest(event, frame, currentServerUrl, openSettings)) return;
   if (event.source !== frame.contentWindow) return;
   const data = event.data || {};
   if (data.type === 'cloudmeet-user-get') {
@@ -693,7 +691,6 @@ function setSettingsTab(tab = 'recording') {
   if (settingsPanelTitle) {
     settingsPanelTitle.textContent = SETTINGS_TAB_TITLES[normalizedTab];
   }
-  document.dispatchEvent(new CustomEvent('vpn-panel-visibility', { detail: normalizedTab === 'vpn' }));
 }
 
 function loadDesktopSettings(options = {}) {
@@ -745,15 +742,12 @@ async function closeSettings() {
   closingSettings = true;
   document.getElementById('preferencesName').disabled = true;
   try {
-    try { await window.cloudmeetVpnPanel?.savePending(); }
-    catch (cause) { setSettingsTab('vpn'); throw cause; }
     if (nameChanged) {
       try { currentUser = await window.cloudmeet.saveUser(name); }
       catch (cause) { setSettingsTab('profile'); result.textContent = '保存用户名失败，请重试。'; throw cause; }
       document.getElementById('preferencesUserId').textContent = currentUser.userId || '';
       sendUserToFrame();
     }
-    document.dispatchEvent(new CustomEvent('vpn-panel-visibility', { detail: false }));
     settingsModal.hidden = true;
     setSettingsError('');
   } catch (cause) { setSettingsError(cause.message || '保存设置失败，请重试。'); }
