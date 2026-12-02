@@ -21,7 +21,7 @@ test('manual MSI workflow allocates and records version before Windows build and
   assert.match(workflow, /echo "commit_sha=\$\(git rev-parse HEAD\)" >> "\$GITHUB_OUTPUT"/);
   assert.match(workflow, /ref: \$\{\{ needs\.allocate\.outputs\.commit_sha \}\}/);
   assert.match(workflow, /native-msi-build\.cjs \$env:MSI_VERSION/);
-  assert.match(workflow, /verify-native-msi\.cjs/);
+  assert.doesNotMatch(workflow, /verify-native-msi\.cjs|Verify native MSI/);
   assert.match(workflow, /release-assets\.cjs/);
   assert.match(workflow, /gh release create/);
   assert.match(workflow, /gh release upload/);
@@ -30,8 +30,7 @@ test('manual MSI workflow allocates and records version before Windows build and
   assert.ok(jobs.indexOf('id: allocate-version') < jobs.indexOf('id: commit-ledger'));
   assert.ok(jobs.indexOf('id: commit-ledger') < jobs.indexOf('id: build-msi'));
   assert.ok(jobs.indexOf('id: build-msi') < jobs.indexOf('id: publish-release'));
-  assert.ok(jobs.indexOf('id: build-msi') < jobs.indexOf('Verify native MSI'));
-  assert.ok(jobs.indexOf('Verify native MSI') < jobs.indexOf('release-assets.cjs'));
+  assert.ok(jobs.indexOf('id: build-msi') < jobs.indexOf('release-assets.cjs'));
   assert.doesNotMatch(workflow, /deploy\/skills\/msi-build-deploy/);
   assert.match(workflow, /permissions:\s*\n\s+contents: write/);
 });

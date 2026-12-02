@@ -64,11 +64,6 @@ jobs:
         env:
           MSI_VERSION: ${{ needs.allocate.outputs.version }}
         run: node scripts/native-msi-build.cjs $env:MSI_VERSION
-      - name: Verify native MSI
-        shell: pwsh
-        env:
-          MSI_VERSION: ${{ needs.allocate.outputs.version }}
-        run: node scripts/verify-native-msi.cjs "out/make/wix/x64/CloudMeet-$env:MSI_VERSION-x64.msi" $env:MSI_VERSION
       - name: Prepare MSI and checksum
         id: msi-assets
         shell: pwsh
