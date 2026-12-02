@@ -14,6 +14,9 @@ const config = require(path.join(${JSON.stringify(projectRoot)}, 'forge.config.j
 config.hooks.preMake = undefined;
 config.hooks.postMake = undefined;
 config.packagerConfig.buildVersion = ${JSON.stringify(`${version}.0`)};
+const wixMaker = config.makers.find(maker => maker.name === '@electron-forge/maker-wix');
+if (!wixMaker) throw new Error('Native WiX maker is not configured');
+wixMaker.config.version = ${JSON.stringify(version)};
 module.exports = config;
 `;
 }
