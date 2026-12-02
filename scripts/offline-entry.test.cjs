@@ -34,6 +34,30 @@ test('connecting shows only spinner; timeout shows recovery; retry restores spin
   assert.equal(f.nodes.offlineSpinner.hidden, false);
   assert.equal(f.nodes.offlineFailure.hidden, true);
 });
+test('same-origin login navigation keeps the embedded login page visible after timeout', () => {
+  const f = fixture(); f.entry.start('https://example.com/cm/desktop');
+  f.entry.navigation('https://example.com/cm/login?redirect=/desktop');
+  f.expire();
+  assert.equal(f.nodes.offlineFailure.hidden, true);
+  assert.equal(f.nodes.offlineEntry.hidden, true);
+});
+test('off-origin login navigation does not suppress offline recovery', () => {
+  const f = fixture(); f.entry.start('https://example.com/cm/desktop');
+  f.entry.navigation('https://evil.example/cm/login');
+  f.expire();
+  assert.equal(f.nodes.offlineFailure.hidden, false);
+});
+test('main forwards only configured-origin frame navigation to the offline shell', () => {
+  const main = fs.readFileSync(require.resolve('../src/main.js'), 'utf8');
+  assert.match(main, /did-frame-navigate', reportDeploymentFrameNavigation/);
+  assert.match(main, /did-navigate-in-page', reportDeploymentFrameNavigation/);
+  assert.match(main, /destination\.origin !== deploymentConfig\.origin/);
+  assert.match(main, /send\('deployment-frame-navigation', url\)/);
+  const preload = fs.readFileSync(require.resolve('../src/preload.js'), 'utf8');
+  assert.match(preload, /onDeploymentFrameNavigation\(handler\)/);
+  const renderer = fs.readFileSync(require.resolve('../src/renderer.js'), 'utf8');
+  assert.match(renderer, /onDeploymentFrameNavigation\?\.\(url => offlineEntry\.navigation\(url\)\)/);
+});
 test('only trusted boot handshake hides fallback without reloading the frame', () => {
   const f = fixture(); f.entry.start('https://example.com/cm/desktop');
   const event = { source: f.source, origin: 'https://example.com', data: { type: 'cloudmeet-user-get' } };

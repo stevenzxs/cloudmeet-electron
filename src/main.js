@@ -1522,6 +1522,15 @@ function createMainWindow() {
     return { action: 'deny' };
   });
 
+  const reportDeploymentFrameNavigation = (_event, url) => {
+    let destination;
+    try { destination = new URL(url); } catch { return; }
+    if (destination.origin !== deploymentConfig.origin) return;
+    mainWindow?.webContents.send('deployment-frame-navigation', url);
+  };
+  mainWindow.webContents.on('did-frame-navigate', reportDeploymentFrameNavigation);
+  mainWindow.webContents.on('did-navigate-in-page', reportDeploymentFrameNavigation);
+
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
   });

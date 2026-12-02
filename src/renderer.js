@@ -13,6 +13,7 @@ const offlineEntry = window.createOfflineEntry({
   frame,
   reload() { if (pendingFrameUrl) loadFrameUrl(pendingFrameUrl); },
 });
+window.cloudmeet?.onDeploymentFrameNavigation?.(url => offlineEntry.navigation(url));
 const inviteModal = document.querySelector('#inviteModal');
 const inviteForm = document.querySelector('#inviteForm');
 const closeInviteBtn = document.querySelector('#closeInviteBtn');

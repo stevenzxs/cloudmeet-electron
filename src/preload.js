@@ -4,6 +4,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 // 子 iframe 仅使用专用采集桥，不能访问壳的文件和窗口接口。
 if (process.isMainFrame) contextBridge.exposeInMainWorld('cloudmeet', {
   getDeploymentConfig() { return ipcRenderer.invoke('deployment-config-get'); },
+  onDeploymentFrameNavigation(handler) {
+    ipcRenderer.on('deployment-frame-navigation', (_event, url) => handler(url));
+  },
   onReloadIframe(handler) {
     ipcRenderer.on('reload-iframe', handler);
   },
