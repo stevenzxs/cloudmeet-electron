@@ -6,3 +6,4 @@ out/
 .omo/
 .codegraph/
 deployment.env.local
+.playwright-mcp/page-2026-12-02T07-01-25-869Z.yml
